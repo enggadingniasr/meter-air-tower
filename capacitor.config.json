@@ -1,0 +1,8 @@
+{
+  "appId": "com.meterair.tower",
+  "appName": "Meter Air Tower",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
