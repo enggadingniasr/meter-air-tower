@@ -1,0 +1,74 @@
+name: Build APK
+
+# APK dibuat otomatis setiap index.html atau pengaturan aplikasi berubah,
+# atau kapan saja lewat tab Actions > Build APK > Run workflow.
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - index.html
+      - capacitor.config.json
+      - package.json
+      - icons/**
+      - .github/workflows/build-apk.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Pasang Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Siapkan halaman web (index.html jadi isi aplikasi)
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+
+      - name: Buat proyek Android dan pasang ikon
+        run: |
+          npx cap add android
+          cp -r icons/res/* android/app/src/main/res/
+          npx cap sync android
+
+      - name: Bangun APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Tanda tangani APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks signing/meter-air.jks --ks-key-alias meterair \
+            --ks-pass pass:meterair2026 --key-pass pass:meterair2026 \
+            --out MeterAirTower.apk aligned.apk
+          "$BT/apksigner" verify --print-certs MeterAirTower.apk
+
+      - name: Simpan APK sebagai file unduhan
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeterAirTower-apk
+          path: MeterAirTower.apk
+
+      - name: Terbitkan di Releases (mudah diunduh dari HP)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-terbaru --yes --cleanup-tag 2>/dev/null || true
+          gh release create apk-terbaru MeterAirTower.apk \
+            --title "Meter Air Tower (APK terbaru)" \
+            --notes "Unduh MeterAirTower.apk, lalu pasang di HP. Dibuat otomatis dari commit ${GITHUB_SHA::7}."
