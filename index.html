@@ -190,7 +190,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ====== PENGATURAN AWAL ======
    Tempel alamat Web App Apps Script di bawah, atau isi lewat tombol PENGATURAN di aplikasi. */
-const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwHGqOdCq_9xtZlbDPKMA4WlNK5Wnhch324uPKhO5DwM2IcEkIQTWKpznxlTD6YuvIDCg/exec"
+const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwHGqOdCq_9xtZlbDPKMA4WlNK5Wnhch324uPKhO5DwM2IcEkIQTWKpznxlTD6YuvIDCg/exec";
 
 
 var TOWERS = [
@@ -456,7 +456,7 @@ function validUrl(){return /^https:\/\/script\.google\.com\//.test(settings.url.
 function ping(show){
   if(!validUrl()){state.sheet='unknown';renderPills();if(show)toast('Isi alamat Apps Script di Pengaturan');return Promise.resolve();}
   return fetch(endpoint('action=ping')).then(function(r){return r.json();}).then(function(j){
-    state.sheet=j&&j.ok?'ok':'err';renderPills();if(show)toast(j&&j.ok?'Terhubung ke Google Sheet':'Sheet menolak koneksi');
+    state.sheet=j&&j.ok?'ok':'err';renderPills();if(show)toast(j&&j.ok?('Terhubung ke file: '+(j.spreadsheet||'Google Sheet')):'Sheet menolak koneksi');
   }).catch(function(){state.sheet='err';renderPills();if(show)toast('Tidak bisa terhubung. Periksa alamat dan izin akses.');});
 }
 function fetchLatest(t){
@@ -480,7 +480,7 @@ function sendTower(){
       if(!j||!j.ok)throw new Error((j&&j.error)||'Ditolak');
       var now=stamp(new Date()),ids={};drafts.forEach(function(e){ids[e.id]=1;});
       entries.forEach(function(e){if(ids[e.id]){e.status='sent';e.sentAt=now;}});
-      save();state.sheet='ok';toast(drafts.length+' data '+t+' terkirim ke sheet');fetchLatest(t);
+      save();state.sheet='ok';toast(typeof j.saved==='number'?(t+': '+j.saved+' data baru masuk ke sheet'+(j.duplicate?', '+j.duplicate+' sudah ada sebelumnya':'')+'.'):(drafts.length+' data '+t+' terkirim ke sheet'));fetchLatest(t);
     })
     .catch(function(err){state.sheet='err';toast('Gagal kirim: '+(err&&err.message?err.message:'periksa koneksi')+'. Data tetap draft.');})
     .then(function(){state.sending=false;renderUnits();renderPills();});
@@ -583,3 +583,4 @@ ping(false);
 </script>
 </body>
 </html>
+
